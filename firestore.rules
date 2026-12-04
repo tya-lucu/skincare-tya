@@ -1,0 +1,319 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isTimeHm(val) {
+      return val is string && val.size() == 5 && val.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'userId', 'displayName', 'email', 'photoDataUrl', 'skinType',
+        'preferences', 'notifications', 'darkMode', 'hasSeededDemo', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'displayName', 'email', 'photoDataUrl', 'skinType',
+        'preferences', 'notifications', 'darkMode', 'hasSeededDemo', 'createdAt', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && isValidId(data.userId)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.email is string && data.email.size() <= 160
+      && data.photoDataUrl is string && data.photoDataUrl.size() <= 250000
+      && data.skinType in ['Normal', 'Kering', 'Berminyak', 'Kombinasi', 'Sensitif']
+      && data.preferences is list && data.preferences.size() <= 10
+      && (data.preferences.size() == 0 || (data.preferences[0] is string && data.preferences[0].size() <= 60))
+      && data.notifications is map
+      && data.notifications.keys().hasAll(['morning', 'night', 'exfoliation', 'mask'])
+      && data.notifications.keys().hasOnly(['morning', 'night', 'exfoliation', 'mask'])
+      && data.notifications.morning is bool
+      && data.notifications.night is bool
+      && data.notifications.exfoliation is bool
+      && data.notifications.mask is bool
+      && data.darkMode is bool
+      && data.hasSeededDemo is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'userId', 'name', 'brand', 'category', 'skinType', 'purchaseDate', 'expiryDate',
+        'stockPercent', 'notes', 'imageDataUrl', 'bottleShape', 'accentHex', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'name', 'brand', 'category', 'skinType', 'purchaseDate', 'expiryDate',
+        'stockPercent', 'notes', 'imageDataUrl', 'bottleShape', 'accentHex', 'createdAt', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && isValidId(data.userId)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+      && data.category in ['Pembersih', 'Toner', 'Serum', 'Pelembap', 'Sunscreen', 'Eksfoliasi', 'Masker', 'Lainnya']
+      && data.skinType in ['Semua Jenis Kulit', 'Normal', 'Kering', 'Berminyak', 'Kombinasi', 'Sensitif']
+      && isIsoDate(data.purchaseDate)
+      && isIsoDate(data.expiryDate)
+      && (data.stockPercent is int || data.stockPercent is float)
+      && data.stockPercent >= 0 && data.stockPercent <= 100
+      && data.notes is string && data.notes.size() <= 600
+      && data.imageDataUrl is string && data.imageDataUrl.size() <= 250000
+      && data.bottleShape in ['dropper', 'jar', 'pump', 'tube']
+      && isHexColor(data.accentHex)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutineStep(data) {
+      return data.keys().hasAll([
+        'userId', 'period', 'stepOrder', 'productId', 'productName', 'productCategory', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'period', 'stepOrder', 'productId', 'productName', 'productCategory', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && isValidId(data.userId)
+      && data.period in ['morning', 'night']
+      && (data.stepOrder is int || data.stepOrder is float)
+      && data.stepOrder >= 1 && data.stepOrder <= 50
+      && isValidId(data.productId)
+      && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+      && data.productCategory is string && data.productCategory.size() >= 1 && data.productCategory.size() <= 40
+      && data.notes is string && data.notes.size() <= 400
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutineLog(data) {
+      return data.keys().hasAll([
+        'userId', 'dateKey', 'period', 'completedStepIds', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'dateKey', 'period', 'completedStepIds', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && isValidId(data.userId)
+      && isIsoDate(data.dateKey)
+      && data.period in ['morning', 'night']
+      && data.completedStepIds is list && data.completedStepIds.size() <= 30
+      && (data.completedStepIds.size() == 0 || isValidId(data.completedStepIds[0]))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleItem(data) {
+      return data.keys().hasAll([
+        'userId', 'title', 'type', 'dateKey', 'time', 'productId', 'repeatRule', 'completed', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'title', 'type', 'dateKey', 'time', 'productId', 'repeatRule', 'completed', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && isValidId(data.userId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.type in ['morning', 'night', 'exfoliation', 'mask', 'product']
+      && isIsoDate(data.dateKey)
+      && isTimeHm(data.time)
+      && data.productId is string && data.productId.size() <= 128
+      && data.repeatRule in ['Sekali', 'Harian', '2x Seminggu', 'Mingguan']
+      && data.completed is bool
+      && data.notes is string && data.notes.size() <= 400
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSkinProgress(data) {
+      return data.keys().hasAll([
+        'userId', 'dateKey', 'skinScore', 'hydrationScore', 'clarityScore',
+        'conditionLabel', 'journalNotes', 'photoDataUrl', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'dateKey', 'skinScore', 'hydrationScore', 'clarityScore',
+        'conditionLabel', 'journalNotes', 'photoDataUrl', 'createdAt', 'updatedAt'
+      ])
+      && data.userId == request.auth.uid
+      && isValidId(data.userId)
+      && isIsoDate(data.dateKey)
+      && (data.skinScore is int || data.skinScore is float) && data.skinScore >= 1 && data.skinScore <= 10
+      && (data.hydrationScore is int || data.hydrationScore is float) && data.hydrationScore >= 1 && data.hydrationScore <= 10
+      && (data.clarityScore is int || data.clarityScore is float) && data.clarityScore >= 1 && data.clarityScore <= 10
+      && data.conditionLabel in ['Sangat Baik', 'Membaik', 'Stabil', 'Sensitif', 'Breakout Ringan']
+      && data.journalNotes is string && data.journalNotes.size() <= 800
+      && data.photoDataUrl is string && data.photoDataUrl.size() <= 250000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoDataUrl', 'skinType', 'preferences', 'notifications', 'darkMode', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['darkMode', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['hasSeededDemo', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // /products/{productId}
+    match /products/{productId} {
+      allow get: if isValidId(productId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isOwner(existing().userId)
+        && isValidProduct(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'brand', 'category', 'skinType', 'purchaseDate', 'expiryDate',
+            'stockPercent', 'notes', 'imageDataUrl', 'bottleShape', 'accentHex', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['stockPercent', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(productId) && isOwner(existing().userId);
+    }
+
+    // /routines/{routineId}
+    match /routines/{routineId} {
+      allow get: if isValidId(routineId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(routineId)
+        && isValidRoutineStep(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/products/$(incoming().productId))
+        && getAfter(/databases/$(database)/documents/products/$(incoming().productId)).data.userId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(routineId)
+        && isOwner(existing().userId)
+        && isValidRoutineStep(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['period', 'stepOrder', 'productId', 'productName', 'productCategory', 'notes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['stepOrder', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(routineId) && isOwner(existing().userId);
+    }
+
+    // /routineLogs/{logId}
+    match /routineLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidRoutineLog(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(logId)
+        && isOwner(existing().userId)
+        && isValidRoutineLog(incoming())
+        && incoming().userId == existing().userId
+        && incoming().dateKey == existing().dateKey
+        && incoming().period == existing().period
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completedStepIds', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(logId) && isOwner(existing().userId);
+    }
+
+    // /schedules/{scheduleId}
+    match /schedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(scheduleId)
+        && isValidScheduleItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(scheduleId)
+        && isOwner(existing().userId)
+        && isValidScheduleItem(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'dateKey', 'time', 'productId', 'repeatRule', 'completed', 'notes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(scheduleId) && isOwner(existing().userId);
+    }
+
+    // /skinProgress/{entryId}
+    match /skinProgress/{entryId} {
+      allow get: if isValidId(entryId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidSkinProgress(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isOwner(existing().userId)
+        && isValidSkinProgress(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dateKey', 'skinScore', 'hydrationScore', 'clarityScore',
+          'conditionLabel', 'journalNotes', 'photoDataUrl', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(entryId) && isOwner(existing().userId);
+    }
+  }
+}

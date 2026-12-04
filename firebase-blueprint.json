@@ -1,0 +1,419 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna TYAA termasuk jenis kulit, preferensi skincare, pengaturan notifikasi, dan tema.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "skinType": {
+          "type": "string",
+          "enum": ["Normal", "Kering", "Berminyak", "Kombinasi", "Sensitif"]
+        },
+        "preferences": {
+          "type": "array",
+          "description": "Daftar preferensi tujuan atau bahan skincare (maks 10 item)."
+        },
+        "notifications": {
+          "type": "object",
+          "description": "Preferensi pengingat pagi, malam, eksfoliasi, dan masker."
+        },
+        "darkMode": {
+          "type": "boolean"
+        },
+        "hasSeededDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "skinType",
+        "preferences",
+        "notifications",
+        "darkMode",
+        "hasSeededDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkincareProduct": {
+      "title": "SkincareProduct",
+      "description": "Produk skincare milik pengguna dengan stok, tanggal kedaluwarsa, catatan, dan tampilan 3D.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Pembersih",
+            "Toner",
+            "Serum",
+            "Pelembap",
+            "Sunscreen",
+            "Eksfoliasi",
+            "Masker",
+            "Lainnya"
+          ]
+        },
+        "skinType": {
+          "type": "string",
+          "enum": [
+            "Semua Jenis Kulit",
+            "Normal",
+            "Kering",
+            "Berminyak",
+            "Kombinasi",
+            "Sensitif"
+          ]
+        },
+        "purchaseDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "expiryDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "stockPercent": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "bottleShape": {
+          "type": "string",
+          "enum": ["dropper", "jar", "pump", "tube"]
+        },
+        "accentHex": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "brand",
+        "category",
+        "skinType",
+        "purchaseDate",
+        "expiryDate",
+        "stockPercent",
+        "notes",
+        "imageDataUrl",
+        "bottleShape",
+        "accentHex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoutineStep": {
+      "title": "RoutineStep",
+      "description": "Langkah rutinitas skincare pagi atau malam yang terhubung dengan produk koleksi.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "period": {
+          "type": "string",
+          "enum": ["morning", "night"]
+        },
+        "stepOrder": {
+          "type": "number"
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "productCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "period",
+        "stepOrder",
+        "productId",
+        "productName",
+        "productCategory",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoutineLog": {
+      "title": "RoutineLog",
+      "description": "Catatan penyelesaian checklist rutinitas harian pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "period": {
+          "type": "string",
+          "enum": ["morning", "night"]
+        },
+        "completedStepIds": {
+          "type": "array",
+          "description": "ID langkah rutinitas yang diselesaikan hari ini (maks 30)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "period",
+        "completedStepIds",
+        "updatedAt"
+      ]
+    },
+    "ScheduleItem": {
+      "title": "ScheduleItem",
+      "description": "Jadwal & pengingat perawatan kulit pada kalender pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["morning", "night", "exfoliation", "mask", "product"]
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "repeatRule": {
+          "type": "string",
+          "enum": ["Sekali", "Harian", "2x Seminggu", "Mingguan"]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "type",
+        "dateKey",
+        "time",
+        "productId",
+        "repeatRule",
+        "completed",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkinProgressEntry": {
+      "title": "SkinProgressEntry",
+      "description": "Dokumentasi jurnal & skor perkembangan kondisi kulit pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "skinScore": {
+          "type": "number"
+        },
+        "hydrationScore": {
+          "type": "number"
+        },
+        "clarityScore": {
+          "type": "number"
+        },
+        "conditionLabel": {
+          "type": "string",
+          "enum": ["Sangat Baik", "Membaik", "Stabil", "Sensitif", "Breakout Ringan"]
+        },
+        "journalNotes": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "skinScore",
+        "hydrationScore",
+        "clarityScore",
+        "conditionLabel",
+        "journalNotes",
+        "photoDataUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna TYAA dan pengaturan personal (PII terisolasi khusus pemilik)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/SkincareProduct" },
+      "description": "Koleksi produk skincare milik pengguna."
+    },
+    "/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/RoutineStep" },
+      "description": "Langkah-langkah rutinitas pagi dan malam pengguna."
+    },
+    "/routineLogs/{logId}": {
+      "schema": { "$ref": "#/entities/RoutineLog" },
+      "description": "Log checklist harian penyelesaian rutinitas pengguna."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleItem" },
+      "description": "Jadwal kalender & pengingat skincare pengguna."
+    },
+    "/skinProgress/{entryId}": {
+      "schema": { "$ref": "#/entities/SkinProgressEntry" },
+      "description": "Jurnal foto dan skor perkembangan kulit pengguna."
+    }
+  }
+}

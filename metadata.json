@@ -1,0 +1,6 @@
+{
+  "name": "TYAA",
+  "description": "TYAA — Aplikasi Manajemen Skincare Modern bernuansa Soft Blue & Pink Aurora UI dengan fotografi skincare dan sinkronisasi cloud Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
