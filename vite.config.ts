@@ -5,16 +5,19 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const rawBase = process.env.VITE_BASE_PATH || '/';
+  const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+  const pathSegmentsToKeep = base.split('/').filter(Boolean).length;
+
   return {
+    base,
     plugins: [
       base: "/skincare-tya/",
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ and generates 404.html for GitHub Pages SPA routing.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'github-pages-spa-and-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
@@ -25,6 +28,29 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (fs.existsSync(path.join(distDir, 'index.html'))) {
+            const redirectHtml = `<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>TYAA</title>
+    <script>
+      var pathSegmentsToKeep = ${pathSegmentsToKeep};
+      var l = window.location;
+      l.replace(
+        l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
+        l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
+        l.pathname.slice(1).split('/').slice(pathSegmentsToKeep).join('/').replace(/&/g, '~and~') +
+        (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+        l.hash
+      );
+    </script>
+  </head>
+  <body></body>
+</html>
+`;
+            fs.writeFileSync(path.join(distDir, '404.html'), redirectHtml, 'utf8');
           }
         },
       },
